@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur Investissement Appartement</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ══════════════════ LOCK SCREEN ══════════════════ -->
+<div id="lock-overlay">
+  <div class="lock-box" id="lock-box-content"><!-- rempli par JS --></div>
+</div>
+
+<header>
+  <div class="logo">🏠</div>
+  <div style="flex:1">
+    <h1>Calculateur Investissement Appartement</h1>
+    <p>Simulez la rentabilité de votre bien locatif avec prêt, fiscalité et projection long terme</p>
+  </div>
+  <div class="app-timer" id="app-timer" style="display:none">
+    <div class="app-timer-dot"></div>
+    <span id="app-timer-txt">—</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('saisies',this)">⚙️ Paramètres</div>
+  <div class="tab" onclick="showTab('pret',this)">💳 Prêt</div>
+  <div class="tab" onclick="showTab('cashflow',this)">💰 Cash-flow</div>
+  <div class="tab" onclick="showTab('longterme',this)">📈 Long terme</div>
+  <div class="tab" onclick="showTab('fiscalite',this)">🧾 Fiscalité</div>
+  <div class="tab" onclick="showTab('resume',this)">📋 Résumé</div>
+</div>
+
+<div class="main">
+
+  <!-- ══════════════════ SAISIES ══════════════════ -->
+  <div class="panel active" id="panel-saisies">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <div class="card">
+        <div class="card-title">🏠 L'appartement</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Prix d'achat (FAI) €</label>
+            <input type="number" id="prixAchat" value="100000" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Surface habitable (m²)</label>
+            <input type="number" id="surface" value="35" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Taux frais de notaire (%)</label>
+            <input type="number" id="tauxNotaire" value="8" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Travaux / rénovation €</label>
+            <input type="number" id="travaux" value="0" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Frais de notaire (calculé)</label>
+            <div class="calc-val" id="c_fraisNotaire">—</div>
+          </div>
+          <div class="field">
+            <label>Coût total opération (calculé)</label>
+            <div class="calc-val" id="c_coutTotal">—</div>
+          </div>
+          <div class="field">
+            <label>Prix au m² (calculé)</label>
+            <div class="calc-val" id="c_prixM2">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💳 Le financement</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Apport personnel €</label>
+            <input type="number" id="apport" value="20000" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Montant emprunté (calculé)</label>
+            <div class="calc-val" id="c_emprunt">—</div>
+          </div>
+          <div class="field">
+            <label>Taux d'intérêt annuel TAEG (%)</label>
+            <input type="number" id="tauxInteret" value="1.7" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Taux d'assurance annuel (%)</label>
+            <input type="number" id="tauxAssurance" value="0.3" step="0.05" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Durée totale du prêt (années)</label>
+            <input type="number" id="dureePret" value="15" min="1" max="30" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Période de différé (années)</label>
+            <input type="number" id="differe" value="5" min="0" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Type de différé</label>
+            <select id="typeDiffere" onchange="recalcAll()">
+              <option value="1">1 — Différé total (intérêts capitalisés)</option>
+              <option value="2">2 — Différé partiel (intérêts payés)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏘️ La location</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Loyer mensuel HC €</label>
+            <input type="number" id="loyer" value="600" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Vacance locative (%)</label>
+            <input type="number" id="vacance" value="5" step="0.5" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Frais de gestion locative (%)</label>
+            <input type="number" id="gestion" value="7" step="0.5" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Garantie loyers impayés GLI (%)</label>
+            <input type="number" id="gli" value="3" step="0.5" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Taxe foncière annuelle €</label>
+            <input type="number" id="taxeFonciere" value="700" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Charges copropriété annuelles €</label>
+            <input type="number" id="chargesCopro" value="600" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Assurance PNO annuelle €</label>
+            <input type="number" id="assurancePno" value="120" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Provision travaux annuelle €</label>
+            <input type="number" id="provisionTravaux" value="300" oninput="recalcAll()">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧾 Fiscalité & Hypothèses long terme</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Tranche marginale TMI (%)</label>
+            <input type="number" id="tmi" value="30" step="1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Prélèvements sociaux (%)</label>
+            <input type="number" id="ps" value="17.2" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Régime fiscal</label>
+            <select id="regimeFiscal" onchange="recalcAll()">
+              <option value="1">1 — Micro-foncier (abatt. 30%)</option>
+              <option value="2">2 — Régime réel</option>
+              <option value="3">3 — LMNP micro-BIC (abatt. 50%)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Inflation annuelle (%)</label>
+            <input type="number" id="inflation" value="2" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Revalorisation annuelle du loyer (%)</label>
+            <input type="number" id="revalLoyer" value="2" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Plus-value annuelle de l'appart (%)</label>
+            <input type="number" id="plusvalue" value="2.5" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Revalorisation charges/taxes (%)</label>
+            <input type="number" id="revalCharges" value="2" step="0.1" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Horizon de projection (années)</label>
+            <input type="number" id="horizon" value="20" min="1" max="30" oninput="recalcAll()">
+          </div>
+          <div class="field">
+            <label>Frais de revente (%)</label>
+            <input type="number" id="fraisRevente" value="6" step="0.5" oninput="recalcAll()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PRÊT ══════════════════ -->
+  <div class="panel" id="panel-pret">
+    <div class="kpi-grid" id="kpi-pret"></div>
+    <div class="two-col">
+      <div class="chart-card"><h3>Décomposition du coût du crédit</h3><canvas id="chart-pret-pie"></canvas></div>
+      <div class="chart-card"><h3>Capital restant dû au fil du temps</h3><canvas id="chart-pret-line"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Tableau d'amortissement</div>
+      <div class="table-wrap">
+        <table id="table-amort">
+          <thead><tr><th>Mois</th><th>Phase</th><th>Mensualité HA</th><th>Capital remb.</th><th>Intérêts</th><th>Assurance</th><th>Capital restant dû</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ CASH-FLOW ══════════════════ -->
+  <div class="panel" id="panel-cashflow">
+    <div class="kpi-grid" id="kpi-cashflow"></div>
+    <div class="two-col">
+      <div class="card"><div class="card-title">💶 Synthèse mensuelle</div><div id="cf-mensuel"></div></div>
+      <div class="card"><div class="card-title">📅 Synthèse annuelle</div><div id="cf-annuel"></div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>Répartition du loyer brut</h3><canvas id="chart-cf-loyer"></canvas></div>
+      <div class="chart-card"><h3>Cash-flow mensuel par phase</h3><canvas id="chart-cf-phases"></canvas></div>
+    </div>
+    <div class="card"><div class="card-title">📊 Ratios de rentabilité</div><div id="cf-ratios"></div></div>
+  </div>
+
+  <!-- ══════════════════ LONG TERME ══════════════════ -->
+  <div class="panel" id="panel-longterme">
+    <div class="kpi-grid" id="kpi-lt"></div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>Cash-flow cumulé sur l'horizon</h3><canvas id="chart-lt-cf"></canvas></div>
+      <div class="chart-card"><h3>Patrimoine net (bien − dette)</h3><canvas id="chart-lt-patrimoine"></canvas></div>
+      <div class="chart-card" style="grid-column:span 2"><h3>Projection annuelle — Loyers, charges, cash-flow</h3><canvas id="chart-lt-annuel"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Tableau de projection annuelle</div>
+      <div class="table-wrap">
+        <table id="table-lt">
+          <thead><tr><th>Année</th><th>Phase</th><th>Loyers enc.</th><th>Charges</th><th>Résultat foncier</th><th>Impôt</th><th>Annuités prêt</th><th>CF annuel</th><th>CF cumulé</th><th>Capital restant</th><th>Valeur appart</th><th>Patrimoine net</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ FISCALITÉ ══════════════════ -->
+  <div class="panel" id="panel-fiscalite">
+    <div class="card"><div class="card-title">🏛️ Comparaison des 3 régimes — cliquez pour choisir</div><div class="regime-cards" id="regime-cards"></div></div>
+    <div class="two-col">
+      <div class="card"><div class="card-title">🧮 Calcul détaillé (régime actif)</div><div id="fisc-detail"></div></div>
+      <div class="card"><div class="card-title">🏷️ Impôt sur la plus-value à la revente</div><div id="fisc-pv"></div></div>
+    </div>
+    <div class="chart-card"><h3>Comparaison des 3 régimes — Impôt annuel</h3><canvas id="chart-fisc"></canvas></div>
+  </div>
+
+  <!-- ══════════════════ RÉSUMÉ ══════════════════ -->
+  <div class="panel" id="panel-resume">
+    <div id="verdict-box" class="verdict-box"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;" id="resume-kpis"></div>
+    <div class="two-col">
+      <div class="card"><div class="card-title">🏷️ L'achat</div><div id="resume-achat"></div></div>
+      <div class="card"><div class="card-title">💳 Le prêt</div><div id="resume-pret"></div></div>
+      <div class="card"><div class="card-title">💶 Les revenus locatifs</div><div id="resume-revenus"></div></div>
+      <div class="card"><div class="card-title">🔮 À l'horizon choisi</div><div id="resume-horizon"></div></div>
+    </div>
+    <div class="card"><div class="card-title">💡 Prix d'achat conseillé pour rentabilité</div><div id="resume-conseil"></div></div>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
